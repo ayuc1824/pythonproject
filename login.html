@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login | Pharmacy Inventory</title>
+  <link rel="stylesheet" href="login.css">
+</head>
+
+<body>
+  <div class="login-container">
+    <!-- Left Panel — Branding -->
+    <div class="login-brand">
+      <div class="brand-content">
+        <div class="brand-icon">💊</div>
+        <h1>Pharmacy Inventory</h1>
+        <p>ABC–VED Analysis &amp; Inventory Control Dashboard</p>
+        <ul class="brand-features">
+          <li>📊 Real-time inventory monitoring</li>
+          <li>📋 ABC–VED classification</li>
+          <li>⏰ Expiry date tracking</li>
+          <li>🧾 Prescription slip generation</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Right Panel — Login Form -->
+    <div class="login-form-panel">
+      <form class="login-form" id="loginForm" onsubmit="return handleLogin(event)">
+        <h2>Welcome Back</h2>
+        <p class="subtitle">Sign in to your pharmacy account</p>
+
+        <div id="errorMsg" class="error-msg" style="display:none"></div>
+
+        <div class="field">
+          <label for="username">Username</label>
+          <input type="text" id="username" placeholder="Enter your username" required autofocus>
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="password-wrap">
+            <input type="password" id="password" placeholder="Enter your password" required>
+            <button type="button" class="toggle-pw" onclick="togglePassword()">👁</button>
+          </div>
+        </div>
+
+        <div class="options">
+          <label class="remember">
+            <input type="checkbox" id="remember"> Remember me
+          </label>
+        </div>
+
+        <button type="submit" class="btn-login">Sign In</button>
+
+        <p class="demo-note">
+          <strong>Demo credentials:</strong> admin / admin123
+        </p>
+      </form>
+    </div>
+  </div>
+
+  <script src="login.js"></script>
+</body>
+
+</html>

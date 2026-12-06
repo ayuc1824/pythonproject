@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pharmacy Inventory | ABC–VED Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+  <!-- Navigation Bar -->
+  <nav class="navbar">
+    <div class="nav-left">
+      <span class="nav-logo">💊</span>
+      <span class="nav-title">Pharmacy Inventory</span>
+    </div>
+    <div class="nav-links">
+      <a href="index.html" class="active">📊 Dashboard</a>
+      <a href="slip.html">🧾 Generate Slip</a>
+    </div>
+    <div class="nav-right">
+      <span class="nav-user" id="navUser">Admin</span>
+      <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <a href="slip.html" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;background:#10b981;color:white;padding:10px 14px;border-radius:9px;font-weight:600;font-size:13px;">🧾 Generate Slip</a>
+      <button onclick="downloadCSV()">Export filtered inventory (CSV)</button>
+      <button class="secondary" onclick="resetFilters()">Reset filters</button>
+      <label class="filelabel" for="upload" style="background:#0f766e">Upload updated Excel/CSV data</label>
+      <input id="upload" type="file" accept=".csv" style="display:none" onchange="uploadFile(event)">
+    </div>
+
+    <!-- Filters -->
+    <div class="filters">
+      <select id="category">
+        <option value="">All categories</option>
+      </select>
+
+      <select id="abc">
+        <option value="">All ABC classes</option>
+        <option>A</option>
+        <option>B</option>
+        <option>C</option>
+      </select>
+
+      <select id="ved">
+        <option value="">All VED classes</option>
+        <option value="V">Vital</option>
+        <option value="E">Essential</option>
+        <option value="D">Desirable</option>
+        <option value="Unclassified">Unclassified</option>
+      </select>
+
+      <select id="expiry">
+        <option value="">All expiry statuses</option>
+        <option value="Expired">Expired</option>
+        <option value="Within 90 days">Within 90 days</option>
+        <option value="Beyond 90 days">Beyond 90 days</option>
+        <option value="No date">No date</option>
+      </select>
+
+      <input id="search" placeholder="Search medicine / manufacturer">
+    </div>
+
+    <!-- KPI Cards -->
+    <section class="cards">
+      <div class="card">
+        <small>Medicine records</small>
+        <strong id="kRecords">—</strong>
+      </div>
+      <div class="card">
+        <small>Total stock units</small>
+        <strong id="kUnits">—</strong>
+      </div>
+      <div class="card">
+        <small>Inventory value</small>
+        <strong id="kValue">—</strong>
+      </div>
+      <div class="card">
+        <small>Expired items</small>
+        <strong id="kExpired">—</strong>
+      </div>
+      <div class="card">
+        <small>ABC–VED classified</small>
+        <strong id="kClassified">—</strong>
+      </div>
+    </section>
+
+    <!-- Charts Grid -->
+    <section class="grid">
+      <div class="panel">
+        <h2>ABC inventory value distribution</h2>
+        <div class="chartbox">
+          <canvas id="abcChart"></canvas>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>VED medicine count</h2>
+        <div class="chartbox">
+          <canvas id="vedChart"></canvas>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Top 10 medicines by stock value</h2>
+        <div class="chartbox">
+          <canvas id="topChart"></canvas>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>ABC–VED matrix</h2>
+        <div class="matrix" id="matrix"></div>
+        <p class="note">Cells show the number of medicines in each combined class. VED classification is editable in the inventory table and should be validated by a pharmacist/clinical team.</p>
+      </div>
+    </section>
+
+    <!-- Inventory Table -->
+    <section class="panel tablepanel">
+      <div class="tablehead">
+        <h2 style="margin:0">Inventory register</h2>
+        <span id="countLabel" class="note"></span>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Medicine</th>
+              <th>Manufacturer</th>
+              <th>Category</th>
+              <th>Unit price (₹)</th>
+              <th>Stock</th>
+              <th>Stock value (₹)</th>
+              <th>ABC</th>
+              <th>VED (edit)</th>
+              <th>ABC–VED</th>
+              <th>Expiry date</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <p class="note">
+        <b>ABC method note:</b> The supplied file contains unit price and current stock, but not annual consumption quantity. Therefore ABC is calculated using current stock value (unit price × current stock) as a provisional proxy, not annual consumption value. For a standard ABC study, replace this proxy with annual consumption value. VED labels are not supplied and start as unclassified.
+      </p>
+    </section>
+
+    <!-- Footer -->
+    <footer>Data source: uploaded pharmacy inventory workbook. Changes to VED labels and uploaded data remain in this browser session unless you export the CSV.</footer>
+  </main>
+
+  <script src="script.js"></script>
+  <script>
+    // Auth init — ensure user session exists without kicking out the user
+    (function () {
+      let user = sessionStorage.getItem('pharmacy_user');
+      if (!user) {
+        user = JSON.stringify({
+          username: 'admin',
+          name: 'Admin',
+          loginTime: new Date().toISOString()
+        });
+        sessionStorage.setItem('pharmacy_user', user);
+      }
+      try {
+        const parsed = JSON.parse(user);
+        document.getElementById('navUser').textContent = '👤 ' + (parsed.name || 'Admin');
+      } catch (e) {
+        console.warn('Auth parse error:', e);
+      }
+    })();
+
+    // Logout
+    function logout() {
+      sessionStorage.removeItem('pharmacy_user');
+      window.location.href = 'login.html';
+    }
+  </script>
+</body>
+
+</html>
